@@ -18,6 +18,8 @@ from core.tape import TuringTape
 
 from gui.dialogs.about_dialog import AboutDialog
 from gui.dialogs.error_dialog import ErrorDialog
+from gui.dialogs.help_dialog import HelpDialog
+from gui.dialogs.settings_dialog import SettingsDialog
 
 from gui.menu.menu import MainAppMenuBar
 
@@ -66,9 +68,13 @@ class MainWindow(QMainWindow):
         btn_load = QPushButton("Загрузить на ленту")
         btn_load.clicked.connect(self._load_tape)
 
+        btn_clear = QPushButton("Очистить ленту")
+        btn_clear.clicked.connect(self._clear_tape)
+
         tape_control_layout = QHBoxLayout()
         tape_control_layout.addWidget(self.tape_input)
         tape_control_layout.addWidget(btn_load)
+        tape_control_layout.addWidget(btn_clear)
 
         layout_1 = QVBoxLayout()
         layout_1.addLayout(tape_control_layout)
@@ -454,12 +460,24 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Лента загружена: '{s}'")
 
     @Slot()
+    def _clear_tape(self):
+        if self._timer.isActive():
+            self._timer.stop()
+
+        self.tape_widget.tape.reset("")
+        self.tape_widget.update_view()
+        self.tape_input.clear()
+        self.statusBar().showMessage("Лента очищена")
+
+    @Slot()
     def show_options_dialog(self):
-        print("Настройки")
+        dialog = SettingsDialog(self)
+        dialog.show()
 
     @Slot()
     def help_show(self):
-        print("Справка о программе")
+        dialog = HelpDialog(self)
+        dialog.show()
 
     @Slot()
     def show_about_dialog(self):

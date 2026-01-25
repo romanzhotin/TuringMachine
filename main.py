@@ -20,7 +20,7 @@ if system.startswith("win") or system.startswith("darwin"):
 
 # Путь к папке со стилями
 project_root = Path(__file__).parent
-styles_dir = project_root / "styles" / "light"
+styles_dir = project_root / "static" / "styles" / "light"
 
 # Выбор QSS-файла по ОС
 if system.startswith("linux"):
