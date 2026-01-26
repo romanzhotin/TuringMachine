@@ -86,8 +86,8 @@ class TapeWidget(QWidget):
         main_layout.addLayout(tape_layout)
 
         btn_layout = QHBoxLayout()
-        btn_left = QPushButton("⬅")
-        btn_right = QPushButton("➡")
+        btn_left = QPushButton("<<<")
+        btn_right = QPushButton(">>>")
         btn_left.setFixedSize(self.cell_size * self.window, self.cell_size)
         btn_right.setFixedSize(self.cell_size * self.window, self.cell_size)
         btn_left.clicked.connect(self.move_left)
