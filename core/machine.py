@@ -27,6 +27,10 @@ class TuringMachine:
         if self.is_halted:
             return False
 
+        if self.current_state in self.final_states:
+            self.is_halted = True
+            return False
+
         current_symbol = self.tape.read()
         transition_key = (self.current_state, current_symbol)
 

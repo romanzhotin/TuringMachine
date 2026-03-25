@@ -1,0 +1,92 @@
+/* -------------------------- */
+/*        mac_dark.qss        */
+/* -------------------------- */
+
+QWidget {
+    background-color: #2e2e2e;
+    color: #f0f0f0;
+    font-family: ".SF NS Text", "Helvetica Neue", "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 16px;
+}
+
+QLineEdit, QTextEdit, QLabel, QPushButton {
+    font-family: "Menlo", "Consolas", "Courier New", monospace;
+    font-size: 16px;
+}
+
+QPushButton {
+    background-color: #3a3a3a;
+    border: 1px solid #555555;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #f0f0f0;
+}
+QPushButton:hover {
+    background-color: #505050;
+}
+QPushButton:pressed {
+    background-color: #606060;
+}
+
+QLineEdit, QTextEdit {
+    background-color: #3a3a3a;
+    border: 1px solid #555555;
+    border-radius: 0px;
+    padding: 6px;
+    color: #f0f0f0;
+}
+
+QLabel {
+    color: #f0f0f0;
+}
+
+QStatusBar {
+    background-color: #3a3a3a;
+    border-top: 1px solid #555555;
+    color: #f0f0f0;
+}
+
+QMenuBar {
+    background-color: #2e2e2e;
+    border: none;
+    color: #f0f0f0;
+}
+QMenuBar::item {
+    spacing: 3px;
+    padding: 6px 12px;
+    background: transparent;
+    color: #f0f0f0;
+}
+QMenuBar::item:selected {
+    background: #505050;
+}
+
+QMenu {
+    background-color: #3a3a3a;
+    border: 1px solid #555555;
+    color: #f0f0f0;
+}
+QMenu::item:selected {
+    background-color: #505050;
+}
+
+TapeWidget QPushButton {
+    font-weight: bold;
+    color: #f0f0f0;
+}
+
+TapeWidget QLineEdit {
+    font-size: 16px;
+    font-weight: normal;
+    border-radius: 0px;
+    background-color: #3a3a3a;
+    color: #f0f0f0;
+}
+
+QTableWidget, QHeaderView::section {
+    font-family: ".SF NS Text", "Helvetica Neue", "Segoe UI", "DejaVu Sans", sans-serif;
+    font-size: 16px;
+    background-color: #3a3a3a;
+    color: #f0f0f0;
+    border: 1px solid #555555;
+}

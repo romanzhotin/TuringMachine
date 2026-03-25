@@ -2,7 +2,7 @@ import sys
 import platform
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSettings
 from PySide6.QtWidgets import QApplication, QStyleFactory
 
 # HiDPI-политика должна устанавливаться ДО создания QApplication
@@ -18,9 +18,21 @@ system = platform.system().lower()
 if system.startswith("win") or system.startswith("darwin"):
     app.setStyle(QStyleFactory.create("Fusion"))
 
+# Настройки пользователя
+ORG_NAME = "MyCompany"
+APP_NAME = "MyEmulator"
+settings = QSettings(ORG_NAME, APP_NAME)
+
+theme_name = settings.value("theme", "light")  # по умолчанию light
+
 # Путь к папке со стилями
 project_root = Path(__file__).parent
-styles_dir = project_root / "static" / "styles" / "light"
+styles_dir = project_root / "static" / "styles"
+
+if theme_name == "dark":
+    styles_dir = styles_dir / "dark"
+else:
+    styles_dir = styles_dir / "light"
 
 # Выбор QSS-файла по ОС
 if system.startswith("linux"):

@@ -1,8 +1,10 @@
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (
     QDialog,
-    QLabel,
-    QPushButton,
-    QVBoxLayout
+    QVBoxLayout,
+    QTextBrowser
 )
 
 
@@ -10,20 +12,21 @@ class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("О программе")
-        self.setFixedSize(400, 400)
+        self.setFixedSize(500, 500)
         self._setup_ui()
 
     def _setup_ui(self):
-        layout = QVBoxLayout(self)
+        layout = QVBoxLayout()
+        self.text_browser = QTextBrowser()
 
-        info_text = """
-        <b>Моя Программа</b><br>
-        Версия 1.0.0<br><br>
+        current_dir = Path(__file__).parent
+        project_root = current_dir.parent.parent
+        html_path = project_root / "static" / "about.html"
 
-        Разработчик: Жотин Роман<br>
-        """
-        layout.addWidget(QLabel(info_text))
+        if html_path.exists():
+            self.text_browser.setSource(QUrl.fromLocalFile(str(html_path)))
+        else:
+            self.text_browser.setHtml("Что-то пошло не так :(")
 
-        close_btn = QPushButton("Закрыть")
-        close_btn.clicked.connect(self.accept)
-        layout.addWidget(close_btn)
+        layout.addWidget(self.text_browser)
+        self.setLayout(layout)
