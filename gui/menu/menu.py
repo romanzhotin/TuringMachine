@@ -19,6 +19,7 @@ class MainAppMenuBar(QMenuBar):
 
     # run_menu
     run_requested = Signal()
+    stop_requested = Signal()
 
     # options_menu
     options_dialog_requested = Signal()
@@ -65,7 +66,8 @@ class MainAppMenuBar(QMenuBar):
         run_menu = QMenu('Запуск', self)
 
         actions = [
-            ('Запустить\tF5', QKeySequence('F5'), self.run_requested)
+            ('Запустить\tF5', QKeySequence('F5'), self.run_requested),
+            ('Остановить\tF4', QKeySequence('F4'), self.stop_requested)
         ]
 
         for text, shortcut, handler in actions:

@@ -27,6 +27,12 @@ class TuringMachine:
         if self.is_halted:
             return False
 
+        if self.steps_done >= self.max_steps:
+            self.is_halted = True
+            self.error_occurred = True
+            self.error_message = f"Превышено максимальное число шагов: {self.max_steps}"
+            return False
+
         if self.current_state in self.final_states:
             self.is_halted = True
             return False

@@ -104,6 +104,7 @@ class MainWindow(QMainWindow):
 
         # run_menu
         self.menu_bar.run_requested.connect(self.run_program)
+        self.menu_bar.stop_requested.connect(self.stop_program)
 
         # options_menu
         self.menu_bar.options_dialog_requested.connect(self.show_options_dialog)
@@ -483,3 +484,11 @@ class MainWindow(QMainWindow):
     def show_about_dialog(self):
         dialog = AboutDialog(self)
         dialog.show()
+
+    @Slot()
+    def stop_program(self):
+        if self._timer.isActive():
+            self._timer.stop()
+            self.statusBar().showMessage("Выполнение остановлено")
+        else:
+            self.statusBar().showMessage("Ничего не выполняется")
