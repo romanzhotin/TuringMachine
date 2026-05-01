@@ -30,8 +30,9 @@ from gui.widgets.transition_table_widget import TransitionsTableWidget
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, blank_symbol: str = "_"):
         super().__init__()
+        self.blank_symbol = blank_symbol
         self._machine = None
         self._timer = QTimer(self)
         self._speed_delay = 400
@@ -48,8 +49,8 @@ class MainWindow(QMainWindow):
         self.setMenuBar(self.menu_bar)
         self.statusBar().showMessage("")
 
-        tape = TuringTape()
-        self.alphabet_widget = AlphabetWidget(width=1050)
+        tape = TuringTape("", blank_symbol=self.blank_symbol)
+        self.alphabet_widget = AlphabetWidget(width=1050, blank_symbol=self.blank_symbol)
         self.tape_widget = TapeWidget(
             tape=tape,
             alphabet_widget=self.alphabet_widget,
@@ -95,21 +96,17 @@ class MainWindow(QMainWindow):
         self.menu_bar.speed_changed.connect(self._update_speed)
 
     def _connect_menu_signals(self):
-        # file_menu
         self.menu_bar.new_requested.connect(self.new_file)
         self.menu_bar.open_requested.connect(self.open_file)
         self.menu_bar.save_requested.connect(self.save_file)
         self.menu_bar.save_as_requested.connect(self.save_as_file)
         self.menu_bar.exit_requested.connect(self.exit)
 
-        # run_menu
         self.menu_bar.run_requested.connect(self.run_program)
         self.menu_bar.stop_requested.connect(self.stop_program)
 
-        # options_menu
         self.menu_bar.options_dialog_requested.connect(self.show_options_dialog)
 
-        # help_menu
         self.menu_bar.help_requested.connect(self.help_show)
         self.menu_bar.about_dialog_requested.connect(self.show_about_dialog)
 
@@ -119,6 +116,12 @@ class MainWindow(QMainWindow):
         else:
             name = "<Новый файл>"
         self.setWindowTitle(f"Машина Тьюринга — {name}")
+
+    def _apply_blank_symbol(self, new_blank: str):
+        self.blank_symbol = new_blank
+        self.tape_widget.tape.set_blank(new_blank)
+        self.alphabet_widget.set_blank_symbol(new_blank)
+        self.tape_widget.update_view()
 
     @Slot()
     def new_file(self):
@@ -149,9 +152,11 @@ class MainWindow(QMainWindow):
         self.alphabet_widget.input_field.clear()
         self.alphabet_widget.text_processed.emit("")
 
-        self.tape_input.clear()
-        self.tape_widget.tape.reset("")
+        self.tape_widget.tape = TuringTape("", blank_symbol=self.blank_symbol)
+        self.tape_widget.tape.add_observer(self.tape_widget)
         self.tape_widget.update_view()
+
+        self.tape_input.clear()
 
         self.transitions_table.dynamic_states = []
         self.transitions_table.base_states = ["Q0"]
@@ -473,7 +478,12 @@ class MainWindow(QMainWindow):
     @Slot()
     def show_options_dialog(self):
         dialog = SettingsDialog(self)
+        dialog.settings_saved.connect(self._on_settings_saved)
         dialog.show()
+
+    @Slot(str, str)
+    def _on_settings_saved(self, theme_name: str, blank: str):
+        self._apply_blank_symbol(blank)
 
     @Slot()
     def help_show(self):

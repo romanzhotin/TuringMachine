@@ -24,6 +24,7 @@ APP_NAME = "MyEmulator"
 settings = QSettings(ORG_NAME, APP_NAME)
 
 theme_name = settings.value("theme", "light")  # по умолчанию light
+blank_symbol = settings.value("blank_symbol", "_")  # символ по умолчанию
 
 # Путь к папке со стилями
 project_root = Path(__file__).parent
@@ -52,7 +53,7 @@ if qss_path.exists():
 # Импорт и запуск главного окна
 from gui.main_window import MainWindow  # noqa: E402
 
-main_window = MainWindow()
+main_window = MainWindow(blank_symbol=blank_symbol)
 main_window.show()
 
 sys.exit(app.exec())

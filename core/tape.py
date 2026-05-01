@@ -27,6 +27,10 @@ class TuringTape:
         for observer in self._observers:
             observer.on_tape_changed()
 
+    def set_blank(self, new_blank: str):
+        self.blank = new_blank
+        self._notify_observers()
+
     def read(self) -> str:
         return self.tape.get(self.head, self.blank)
 

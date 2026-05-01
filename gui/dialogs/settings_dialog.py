@@ -1,7 +1,7 @@
 import platform
 from pathlib import Path
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import Qt, QSettings, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -10,17 +10,23 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QVBoxLayout,
     QPushButton,
+    QLineEdit,
 )
 
 ORG_NAME = "MyCompany"
 APP_NAME = "MyEmulator"
 
+DEFAULT_THEME = "light"
+DEFAULT_BLANK = "_"
+
 
 class SettingsDialog(QDialog):
+    settings_saved = Signal(str, str)  # theme, blank_symbol
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Настройки")
-        self.setFixedSize(400, 180)
+        self.setFixedSize(500, 220)
         self._setup_ui()
         self._load_settings()
 
@@ -32,25 +38,39 @@ class SettingsDialog(QDialog):
         self.theme_combo.addItems(["Светлая", "Тёмная"])
         form.addRow("Тема:", self.theme_combo)
 
+        self.blank_edit = QLineEdit()
+        self.blank_edit.setMaxLength(1)
+        self.blank_edit.setPlaceholderText("например: _")
+        form.addRow("Пустой символ ленты:", self.blank_edit)
+
         layout.addLayout(form)
 
         buttons = QDialogButtonBox()
-
         save_btn = QPushButton("Сохранить")
         cancel_btn = QPushButton("Отмена")
-
+        reset_btn = QPushButton("Сбросить настройки")
         buttons.addButton(save_btn, QDialogButtonBox.ButtonRole.AcceptRole)
         buttons.addButton(cancel_btn, QDialogButtonBox.ButtonRole.RejectRole)
-
+        buttons.addButton(reset_btn, QDialogButtonBox.ButtonRole.ResetRole)
         save_btn.clicked.connect(self.accept)
         cancel_btn.clicked.connect(self.reject)
-
+        reset_btn.clicked.connect(self._reset_settings)
         layout.addWidget(buttons)
 
     def _load_settings(self):
         settings = QSettings(ORG_NAME, APP_NAME)
-        theme = settings.value("theme", "light")
+        theme = settings.value("theme", DEFAULT_THEME)
+        blank = settings.value("blank_symbol", DEFAULT_BLANK)
         self.theme_combo.setCurrentIndex(1 if theme == "dark" else 0)
+        self.blank_edit.setText(str(blank))
+
+    def _reset_settings(self):
+        settings = QSettings(ORG_NAME, APP_NAME)
+        settings.clear()
+        settings.sync()
+        self.theme_combo.setCurrentIndex(0)
+        self.blank_edit.setText(DEFAULT_BLANK)
+        self._apply_theme(DEFAULT_THEME)
 
     @staticmethod
     def _apply_theme(theme_name: str):
@@ -76,11 +96,16 @@ class SettingsDialog(QDialog):
 
     def accept(self):
         theme_name = "dark" if self.theme_combo.currentText() == "Тёмная" else "light"
+        blank = self.blank_edit.text().strip()
+
+        if not blank:
+            blank = DEFAULT_BLANK
 
         settings = QSettings(ORG_NAME, APP_NAME)
         settings.setValue("theme", theme_name)
+        settings.setValue("blank_symbol", blank)
         settings.sync()
 
         self._apply_theme(theme_name)
-
+        self.settings_saved.emit(theme_name, blank)
         super().accept()

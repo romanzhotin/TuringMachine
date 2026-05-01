@@ -4,9 +4,10 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit
 class AlphabetWidget(QWidget):
     text_processed = Signal(str)
 
-    def __init__(self, width: int = 1050):
+    def __init__(self, width: int = 1050, blank_symbol: str = "_"):
         super().__init__()
         self.width = width
+        self.blank_symbol = blank_symbol
         self._setup_ui()
         self._connect_signals()
 
@@ -32,8 +33,12 @@ class AlphabetWidget(QWidget):
         self.input_field.setText(res)
         self.text_processed.emit(res)
 
+    def set_blank_symbol(self, symbol: str):
+        self.blank_symbol = symbol
+        self._process_input()
+
     def get_alphabet(self):
         letters = sorted(list(set(self.input_field.text().replace(' ', ''))))
-        if "_" not in letters:
-            letters.append("_")
+        if self.blank_symbol not in letters:
+            letters.append(self.blank_symbol)
         return letters
