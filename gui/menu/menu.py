@@ -1,13 +1,7 @@
 from PySide6.QtCore import Signal
-from PySide6.QtGui import (
-    QAction,
-    QActionGroup,
-    QKeySequence
-)
-from PySide6.QtWidgets import (
-    QMenu,
-    QMenuBar
-)
+from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtWidgets import QMenu, QMenuBar
+
 
 class MainAppMenuBar(QMenuBar):
     # file_menu
@@ -20,6 +14,7 @@ class MainAppMenuBar(QMenuBar):
     # run_menu
     run_requested = Signal()
     stop_requested = Signal()
+    step_requested = Signal()
 
     # options_menu
     options_dialog_requested = Signal()
@@ -67,7 +62,8 @@ class MainAppMenuBar(QMenuBar):
 
         actions = [
             ('Запустить\tF5', QKeySequence('F5'), self.run_requested),
-            ('Остановить\tF4', QKeySequence('F4'), self.stop_requested)
+            ('Остановить\tF4', QKeySequence('F4'), self.stop_requested),
+            ('Шаг\tF7', QKeySequence('F7'), self.step_requested)
         ]
 
         for text, shortcut, handler in actions:
@@ -82,16 +78,9 @@ class MainAppMenuBar(QMenuBar):
     def _create_options_menu(self):
         options_menu = QMenu('Опции', self)
 
-        actions = [
-            ('Настроить', QKeySequence(), self.options_dialog_requested)
-        ]
-
-        for text, shortcut, handler in actions:
-            action = QAction(text, self)
-            if shortcut:
-                action.setShortcut(shortcut)
-            action.triggered.connect(handler)
-            options_menu.addAction(action)
+        action = QAction('Настроить', self)
+        action.triggered.connect(self.options_dialog_requested)
+        options_menu.addAction(action)
 
         self.addMenu(options_menu)
 

@@ -74,11 +74,20 @@ class TransitionsTableWidget(QWidget):
             for c, state in enumerate(self.base_states + self.dynamic_states):
                 editor = CellEditor()
                 txt = old_data.get((state, symbol), '')
+                editor.blockSignals(True)
                 editor.setText(txt)
+                editor.blockSignals(False)
                 self.table.setCellWidget(r, c, editor)
 
+        # Сброс подсветки при обновлении алфавита
+        self.highlight(None, None)
+
     def add_state(self):
-        idx = len(self.dynamic_states) + 1
+        # Генерация уникального имени
+        existing = set(self.base_states + self.dynamic_states)
+        idx = 1
+        while f"Q{idx}" in existing:
+            idx += 1
         new_state = f"Q{idx}"
         self.dynamic_states.append(new_state)
         self._update_columns()
@@ -92,6 +101,7 @@ class TransitionsTableWidget(QWidget):
         self._update_columns()
         self.update_alphabet()
         self.state_removed.emit(last)
+        self.highlight(None, None)
 
     def _process_cell_input(self, row, col):
         editor = self.table.cellWidget(row, col)
@@ -102,9 +112,14 @@ class TransitionsTableWidget(QWidget):
         current_state = self.table.horizontalHeaderItem(col).text()
         alphabet = self.alphabet_widget.get_alphabet()
 
+        # Сброс подсветки при любом редактировании
+        self.highlight(None, None)
+
         if self._validate_input(text, alphabet):
             new_symbol, direction, target_state = self._parse_input(text)
-            if target_state not in self.base_states + self.dynamic_states:
+            # Проверка на существование состояния – не дублируем
+            all_states = self.base_states + self.dynamic_states
+            if target_state not in all_states:
                 self.dynamic_states.append(target_state)
                 self._update_columns()
                 self.update_alphabet()
@@ -141,18 +156,22 @@ class TransitionsTableWidget(QWidget):
             for c, state in enumerate(self.base_states + self.dynamic_states):
                 editor = self.table.cellWidget(r, c)
                 if isinstance(editor, QLineEdit) and \
-                   self._validate_input(editor.text().strip(), self.alphabet_widget.get_alphabet()):
+                        self._validate_input(editor.text().strip(), self.alphabet_widget.get_alphabet()):
                     new_symbol, direction, target_state = self._parse_input(editor.text().strip())
                     current_state = state
                     transitions[(current_state, symbol)] = (new_symbol, direction, target_state)
         return transitions
 
-    def highlight(self, state: str, symbol: str):
+    def highlight(self, state, symbol):
         if self._highlighted:
             prev_r, prev_c = self._highlighted
             prev_widget = self.table.cellWidget(prev_r, prev_c)
             if prev_widget:
                 prev_widget.setStyleSheet("")
+
+        if state is None or symbol is None:
+            self._highlighted = None
+            return
 
         all_states = self.base_states + self.dynamic_states
         try:
@@ -161,10 +180,7 @@ class TransitionsTableWidget(QWidget):
             return
 
         try:
-            r = [
-                self.table.verticalHeaderItem(i).text()
-                for i in range(self.table.rowCount())
-            ].index(symbol)
+            r = [self.table.verticalHeaderItem(i).text() for i in range(self.table.rowCount())].index(symbol)
         except ValueError:
             return
 

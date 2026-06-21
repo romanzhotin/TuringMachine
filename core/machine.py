@@ -1,7 +1,25 @@
 from typing import Dict, Set, Tuple
 from core.tape import TuringTape, Direction
 
+
 class TuringMachine:
+    """Модель машины Тьюринга.
+
+    Attributes:
+        tape: лента.
+        current_state: текущее состояние.
+        final_states: множество конечных состояний.
+        transition_table: словарь переходов вида
+            {(state, symbol): (new_symbol, direction, new_state)}.
+        alphabet: множество допустимых символов.
+        max_steps: максимальное число шагов до автоматической остановки.
+        is_halted: True, если машина остановлена.
+        error_occurred: True, если остановка вызвана ошибкой.
+        error_message: текст ошибки.
+        steps_done: количество выполненных шагов.
+        trace: список выполненных переходов (state, sym, new_sym, dir, new_state).
+    """
+
     def __init__(
             self,
             initial_state: str,
@@ -24,6 +42,7 @@ class TuringMachine:
         self.trace = []
 
     def step(self) -> bool:
+        """Выполнить один шаг. Возвращает False, если остановка."""
         if self.is_halted:
             return False
 
@@ -64,6 +83,7 @@ class TuringMachine:
         return True
 
     def run(self) -> None:
+        """Выполнить программу до остановки."""
         while not self.is_halted and self.steps_done < self.max_steps:
             self.step()
 

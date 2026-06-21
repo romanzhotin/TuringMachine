@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 from core.tape import TuringTape, Direction
 
+
 class Cell(QLineEdit):
     def __init__(self, idx, tape_widget):
         super().__init__(tape_widget.tape.blank)
@@ -18,8 +19,15 @@ class Cell(QLineEdit):
         self.setMaxLength(1)
         self.setFixedSize(tape_widget.cell_size, tape_widget.cell_size)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.editable = True
+
+    def set_editable(self, editable):
+        self.editable = editable
 
     def keyPressEvent(self, event):
+        if not self.editable:
+            event.ignore()
+            return
         key = event.text()
         if key:
             alphabet = self.tape_widget.alphabet_widget.get_alphabet()
@@ -27,7 +35,6 @@ class Cell(QLineEdit):
                 self.tape_widget.error_message.emit(f"Символ '{key}' не входит в алфавит")
                 event.ignore()
                 return
-
             pos = self.tape_widget.tape.head - self.tape_widget.window + self.idx
             if pos == self.tape_widget.tape.head:
                 self.tape_widget.tape.write(key)
@@ -44,6 +51,7 @@ class Cell(QLineEdit):
             else:
                 super().keyPressEvent(event)
 
+
 class TapeWidget(QWidget):
     error_message = Signal(str)
 
@@ -51,17 +59,22 @@ class TapeWidget(QWidget):
         super().__init__()
         self.tape = tape
         self.alphabet_widget = alphabet_widget
-        self.tape.add_observer(self)
         self.window = window_size
         self.cell_size = cell_size
         self.index_labels = []
         self.cells = []
+        self._editable = True
         self._setup_ui()
         w, h = self.calculate_fixed_size()
         self.setFixedSize(QSize(w, h))
 
     def on_tape_changed(self):
         self.update_view()
+
+    def set_editable(self, editable: bool):
+        self._editable = editable
+        for cell in self.cells:
+            cell.set_editable(editable)
 
     def _setup_ui(self):
         main_layout = QVBoxLayout(self)
@@ -86,14 +99,26 @@ class TapeWidget(QWidget):
         main_layout.addLayout(tape_layout)
 
         btn_layout = QHBoxLayout()
-        btn_left = QPushButton("<<<")
-        btn_right = QPushButton(">>>")
-        btn_left.setFixedSize(self.cell_size * self.window, self.cell_size)
-        btn_right.setFixedSize(self.cell_size * self.window, self.cell_size)
-        btn_left.clicked.connect(self.move_left)
-        btn_right.clicked.connect(self.move_right)
-        btn_layout.addWidget(btn_left)
-        btn_layout.addWidget(btn_right)
+        btn_left1 = QPushButton("<")
+        btn_left2 = QPushButton("<<")
+        btn_right1 = QPushButton(">")
+        btn_right2 = QPushButton(">>")
+        btn_size = self.cell_size
+        btn_left1.setFixedSize(btn_size, btn_size)
+        btn_left2.setFixedSize(btn_size * 2, btn_size)
+        btn_right1.setFixedSize(btn_size, btn_size)
+        btn_right2.setFixedSize(btn_size * 2, btn_size)
+
+        btn_left1.clicked.connect(lambda: self.move_head(Direction.LEFT, 1))
+        btn_left2.clicked.connect(lambda: self.move_head(Direction.LEFT, self.window))
+        btn_right1.clicked.connect(lambda: self.move_head(Direction.RIGHT, 1))
+        btn_right2.clicked.connect(lambda: self.move_head(Direction.RIGHT, self.window))
+
+        btn_layout.addWidget(btn_left2)
+        btn_layout.addWidget(btn_left1)
+        btn_layout.addStretch()
+        btn_layout.addWidget(btn_right1)
+        btn_layout.addWidget(btn_right2)
         main_layout.addLayout(btn_layout)
 
         self.update_view()
@@ -121,10 +146,6 @@ class TapeWidget(QWidget):
             else:
                 cell.setStyleSheet("border:1px solid black; font-size: 20px;")
 
-    def move_left(self):
-        self.tape.move(Direction.LEFT)
-        self.update_view()
-
-    def move_right(self):
-        self.tape.move(Direction.RIGHT)
+    def move_head(self, direction, steps):
+        self.tape.move(direction, steps)
         self.update_view()

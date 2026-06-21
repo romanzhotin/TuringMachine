@@ -8,6 +8,12 @@ class Direction(Enum):
 
 
 class TuringTape:
+    """Бесконечная в обе стороны лента.
+
+    Ячейки хранятся в словаре self.tape (позиция -> символ).
+    Отсутствующие позиции считаются заполненными blank_symbol.
+    """
+
     def __init__(self, input_str: str = "", blank_symbol: str = "_"):
         self.blank = blank_symbol
         self.tape = {}

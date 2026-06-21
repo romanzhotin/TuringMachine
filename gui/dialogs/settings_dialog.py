@@ -1,9 +1,5 @@
-import platform
-from pathlib import Path
-
-from PySide6.QtCore import Qt, QSettings, Signal
+from PySide6.QtCore import QSettings, Signal
 from PySide6.QtWidgets import (
-    QApplication,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -11,13 +7,10 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QPushButton,
     QLineEdit,
+    QSpinBox,
 )
-
-ORG_NAME = "MyCompany"
-APP_NAME = "MyEmulator"
-
-DEFAULT_THEME = "light"
-DEFAULT_BLANK = "_"
+from utils.theme_manager import ThemeManager
+from config import ORG_NAME, APP_NAME, DEFAULT_THEME, DEFAULT_BLANK, DEFAULT_MAX_STEPS
 
 
 class SettingsDialog(QDialog):
@@ -26,7 +19,7 @@ class SettingsDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Настройки")
-        self.setFixedSize(500, 220)
+        self.setFixedSize(500, 280)
         self._setup_ui()
         self._load_settings()
 
@@ -42,6 +35,11 @@ class SettingsDialog(QDialog):
         self.blank_edit.setMaxLength(1)
         self.blank_edit.setPlaceholderText("например: _")
         form.addRow("Пустой символ ленты:", self.blank_edit)
+
+        self.max_steps_spin = QSpinBox()
+        self.max_steps_spin.setRange(100, 1000000)
+        self.max_steps_spin.setSingleStep(500)
+        form.addRow("Макс. число шагов:", self.max_steps_spin)
 
         layout.addLayout(form)
 
@@ -61,8 +59,10 @@ class SettingsDialog(QDialog):
         settings = QSettings(ORG_NAME, APP_NAME)
         theme = settings.value("theme", DEFAULT_THEME)
         blank = settings.value("blank_symbol", DEFAULT_BLANK)
+        max_steps = int(settings.value("max_steps", DEFAULT_MAX_STEPS))
         self.theme_combo.setCurrentIndex(1 if theme == "dark" else 0)
         self.blank_edit.setText(str(blank))
+        self.max_steps_spin.setValue(max_steps)
 
     def _reset_settings(self):
         settings = QSettings(ORG_NAME, APP_NAME)
@@ -70,42 +70,22 @@ class SettingsDialog(QDialog):
         settings.sync()
         self.theme_combo.setCurrentIndex(0)
         self.blank_edit.setText(DEFAULT_BLANK)
-        self._apply_theme(DEFAULT_THEME)
-
-    @staticmethod
-    def _apply_theme(theme_name: str):
-        app = QApplication.instance()
-        if not isinstance(app, QApplication):
-            return
-
-        system = platform.system().lower()
-        project_root = Path(__file__).resolve().parents[2]
-        styles_dir = project_root / "static" / "styles" / theme_name
-
-        if system.startswith("linux"):
-            qss_path = styles_dir / "linux.qss"
-        elif system.startswith("win"):
-            qss_path = styles_dir / "windows.qss"
-        elif system.startswith("darwin"):
-            qss_path = styles_dir / "mac.qss"
-        else:
-            qss_path = styles_dir / "linux.qss"
-
-        if qss_path.exists():
-            app.setStyleSheet(qss_path.read_text(encoding="utf-8"))
+        self.max_steps_spin.setValue(DEFAULT_MAX_STEPS)
+        ThemeManager.apply_theme(DEFAULT_THEME)
 
     def accept(self):
         theme_name = "dark" if self.theme_combo.currentText() == "Тёмная" else "light"
         blank = self.blank_edit.text().strip()
-
         if not blank:
             blank = DEFAULT_BLANK
+        max_steps = self.max_steps_spin.value()
 
         settings = QSettings(ORG_NAME, APP_NAME)
         settings.setValue("theme", theme_name)
         settings.setValue("blank_symbol", blank)
+        settings.setValue("max_steps", max_steps)
         settings.sync()
 
-        self._apply_theme(theme_name)
+        ThemeManager.apply_theme(theme_name)
         self.settings_saved.emit(theme_name, blank)
         super().accept()
