@@ -26,7 +26,12 @@ from gui.widgets.notes_widget import NotesWidget
 from gui.widgets.tape_widget import TapeWidget
 from gui.widgets.transition_table_widget import TransitionsTableWidget
 from gui.runner import MachineRunner
-from config import DEFAULT_MAX_STEPS, ORG_NAME, APP_NAME, DEFAULT_BLANK, DEFAULT_THEME
+from config import (
+    DEFAULT_MAX_STEPS, ORG_NAME, APP_NAME, DEFAULT_BLANK, DEFAULT_THEME,
+    BASE_CELL_SIZE, BASE_TAPE_WINDOW, BASE_ALPHABET_WIDTH,
+    BASE_WINDOW_WIDTH, BASE_WINDOW_HEIGHT, BASE_FONT_SIZE
+)
+from utils.scaling import ScaleManager
 
 
 class MainWindow(QMainWindow):
@@ -40,28 +45,49 @@ class MainWindow(QMainWindow):
         self._speed_delay = 400
         self._max_steps = DEFAULT_MAX_STEPS
 
+        self.scale_mgr = ScaleManager.get()
+        self.cell_size = self.scale_mgr.scale(BASE_CELL_SIZE)
+        self.window_size = BASE_TAPE_WINDOW
+        self.alphabet_width = self.scale_mgr.scale(BASE_ALPHABET_WIDTH)
+        self.window_width = self.scale_mgr.scale(BASE_WINDOW_WIDTH)
+        self.window_height = self.scale_mgr.scale(BASE_WINDOW_HEIGHT)
+        self.font_size = self.scale_mgr.scale(BASE_FONT_SIZE)
+
         self._setup_ui()
         self._connect_menu_signals()
         self._update_window_title()
         self._load_initial_settings()
 
     def _setup_ui(self):
+        font = self.font()
+        font.setPointSize(self.font_size)
+        self.setFont(font)
+
         self.menu_bar = MainAppMenuBar(self)
         self.setMenuBar(self.menu_bar)
         self.statusBar().showMessage("Готов")
 
         tape = TuringTape("", blank_symbol=self.blank_symbol)
-        self.alphabet_widget = AlphabetWidget(width=1050, blank_symbol=self.blank_symbol)
+
+        self.alphabet_widget = AlphabetWidget(
+            width=self.alphabet_width,
+            blank_symbol=self.blank_symbol,
+            font_size=self.font_size
+        )
+
         self.tape_widget = TapeWidget(
             tape=tape,
             alphabet_widget=self.alphabet_widget,
-            window_size=10,
-            cell_size=50
+            window_size=self.window_size,
+            cell_size=self.cell_size
         )
-        self.transitions_table = TransitionsTableWidget(self.alphabet_widget)
-        self.notes_widget = NotesWidget()
 
-        # Виджет-контейнер для левой части (лента, алфавит, таблица)
+        self.transitions_table = TransitionsTableWidget(
+            self.alphabet_widget,
+            font_size=self.font_size
+        )
+        self.notes_widget = NotesWidget(font_size=self.font_size)
+
         left_panel = QWidget()
         left_layout = QVBoxLayout(left_panel)
         left_layout.setContentsMargins(0, 0, 0, 0)
@@ -87,16 +113,14 @@ class MainWindow(QMainWindow):
         left_layout.addWidget(self.transitions_table)
         left_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
-        # Разделитель между инструментами и заметками
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(left_panel)
         splitter.addWidget(self.notes_widget)
-        splitter.setStretchFactor(0, 3)  # инструменты получают больше места
+        splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 1)
 
         self.setCentralWidget(splitter)
 
-        # Сигналы
         self.tape_widget.error_message.connect(self.statusBar().showMessage)
         self.alphabet_widget.text_processed.connect(self._on_alphabet_updated)
         self.menu_bar.speed_changed.connect(self._update_speed)
@@ -109,8 +133,7 @@ class MainWindow(QMainWindow):
         self.tape_widget.tape.add_observer(self)
         self.tape_widget.tape.add_observer(self.tape_widget)
 
-        # Установка размеров окна
-        self.resize(1400, 800)
+        self.resize(self.window_width, self.window_height)
 
     def on_tape_changed(self):
         self._mark_modified()
@@ -168,7 +191,6 @@ class MainWindow(QMainWindow):
         self.centralWidget().setEnabled(enabled)
         self.menu_bar.setEnabled(True)
 
-    # --- Файловые операции ---
     @Slot()
     def new_file(self):
         if self._confirm_discard_changes() == QMessageBox.Cancel:
@@ -217,9 +239,8 @@ class MainWindow(QMainWindow):
             ErrorDialog("Алфавит должен быть списком строк", self).show()
             return
 
-        # Строгая проверка переходов
         if not self._validate_transitions(data["transitions"]):
-            return  # ошибка уже показана
+            return
 
         self._stop_runner()
         self.alphabet_widget.input_field.setText("".join(alphabet))
@@ -284,7 +305,6 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Файл загружен: {file_path}")
 
     def _validate_transitions(self, transitions):
-        """Строгая проверка структуры переходов."""
         if not isinstance(transitions, dict):
             ErrorDialog("Секция transitions должна быть словарём", self).show()
             return False
@@ -406,13 +426,11 @@ class MainWindow(QMainWindow):
         else:
             return QMessageBox.Cancel
 
-    # --- Управление выполнением ---
     @Slot()
     def run_program(self, *, increase_max_steps: bool = False):
         try:
             self._stop_runner()
             alphabet = self.alphabet_widget.get_alphabet()
-            # Проверка, что алфавит задан (может содержать только blank)
             if len(alphabet) <= 1 and self.blank_symbol in alphabet:
                 ErrorDialog("Алфавит не задан. Введите хотя бы один символ.", self).show()
                 return
@@ -518,7 +536,6 @@ class MainWindow(QMainWindow):
         self._handle_error(message)
 
     def _handle_error(self, message):
-        """Обрабатывает ошибку выполнения, при превышении шагов предлагает продолжить."""
         if message.startswith("Превышено максимальное число шагов"):
             reply = QMessageBox.question(
                 self,
@@ -528,7 +545,6 @@ class MainWindow(QMainWindow):
                 QMessageBox.No
             )
             if reply == QMessageBox.Yes:
-                # Продолжаем выполнение с удвоенным лимитом
                 self.run_program(increase_max_steps=True)
                 return
         ErrorDialog(message, self).show()
@@ -590,7 +606,6 @@ class MainWindow(QMainWindow):
     @Slot(str, str)
     def _on_settings_saved(self, theme_name: str, blank: str):
         self._apply_blank_symbol(blank)
-        # Обновить max_steps из настроек
         settings = QSettings(ORG_NAME, APP_NAME)
         self._max_steps = int(settings.value("max_steps", DEFAULT_MAX_STEPS))
 

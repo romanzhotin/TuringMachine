@@ -4,9 +4,12 @@ from core.tape import Direction
 
 
 class CellEditor(QLineEdit):
-    def __init__(self):
+    def __init__(self, font_size: int = 16):
         super().__init__()
         self.setPlaceholderText("")
+        font = self.font()
+        font.setPointSize(font_size)
+        self.setFont(font)
 
 
 class TransitionsTableWidget(QWidget):
@@ -14,12 +17,13 @@ class TransitionsTableWidget(QWidget):
     state_added = Signal(str)
     state_removed = Signal(str)
 
-    def __init__(self, alphabet_widget):
+    def __init__(self, alphabet_widget, font_size: int = 16):
         super().__init__()
         self.alphabet_widget = alphabet_widget
         self.base_states = ["Q0"]
         self.dynamic_states = []
         self._highlighted = None
+        self.font_size = font_size
         self._setup_ui()
         self._connect_signals()
 
@@ -28,8 +32,14 @@ class TransitionsTableWidget(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.AllEditTriggers)
 
+        font = self.table.font()
+        font.setPointSize(self.font_size)
+        self.table.setFont(font)
+
         self.add_btn = QPushButton("Добавить состояние")
         self.remove_btn = QPushButton("Удалить состояние")
+        self.add_btn.setFont(font)
+        self.remove_btn.setFont(font)
 
         btn_layout = QHBoxLayout()
         btn_layout.addWidget(self.add_btn)
@@ -72,18 +82,16 @@ class TransitionsTableWidget(QWidget):
 
         for r, symbol in enumerate(new_alphabet):
             for c, state in enumerate(self.base_states + self.dynamic_states):
-                editor = CellEditor()
+                editor = CellEditor(self.font_size)
                 txt = old_data.get((state, symbol), '')
                 editor.blockSignals(True)
                 editor.setText(txt)
                 editor.blockSignals(False)
                 self.table.setCellWidget(r, c, editor)
 
-        # Сброс подсветки при обновлении алфавита
         self.highlight(None, None)
 
     def add_state(self):
-        # Генерация уникального имени
         existing = set(self.base_states + self.dynamic_states)
         idx = 1
         while f"Q{idx}" in existing:
@@ -112,12 +120,10 @@ class TransitionsTableWidget(QWidget):
         current_state = self.table.horizontalHeaderItem(col).text()
         alphabet = self.alphabet_widget.get_alphabet()
 
-        # Сброс подсветки при любом редактировании
         self.highlight(None, None)
 
         if self._validate_input(text, alphabet):
             new_symbol, direction, target_state = self._parse_input(text)
-            # Проверка на существование состояния – не дублируем
             all_states = self.base_states + self.dynamic_states
             if target_state not in all_states:
                 self.dynamic_states.append(target_state)

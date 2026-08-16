@@ -5,10 +5,11 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QLineEdit
 class AlphabetWidget(QWidget):
     text_processed = Signal(str)
 
-    def __init__(self, width: int = 1050, blank_symbol: str = "_"):
+    def __init__(self, width: int = 1050, blank_symbol: str = "_", font_size: int = 16):
         super().__init__()
         self.width = width
         self.blank_symbol = blank_symbol
+        self.font_size = font_size
         self._setup_ui()
         self._connect_signals()
 
@@ -18,6 +19,11 @@ class AlphabetWidget(QWidget):
         self.label = QLabel('Алфавит')
         self.input_field = QLineEdit()
         self.input_field.setPlaceholderText('Пример: 01abc')
+
+        font = self.label.font()
+        font.setPointSize(self.font_size)
+        self.label.setFont(font)
+        self.input_field.setFont(font)
 
         self.setFixedSize(self.width, 80)
 
